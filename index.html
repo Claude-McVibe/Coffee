@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espresso Grind Optimizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6F4E37;
+            --primary-light: #8B6548;
+            --secondary: #D4A574;
+            --background: #FFF8F0;
+            --surface: #FFFFFF;
+            --text: #2C2416;
+            --text-light: #6B6356;
+            --success: #4CAF50;
+            --warning: #FF9800;
+            --error: #F44336;
+            --shadow: rgba(111, 78, 55, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        input[type="number"],
+        input[type="range"],
+        select,
+        textarea {
+            padding: 12px;
+            border: 2px solid #E0D8CC;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 40px;
+        }
+
+        .range-value {
+            display: inline-block;
+            font-weight: 600;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 6px var(--shadow);
+        }
+
+        button:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: var(--secondary);
+            color: var(--text);
+        }
+
+        .suggestions {
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFE8CC 100%);
+            border-left: 4px solid var(--secondary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .suggestions h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .suggestion-item {
+            background: white;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: start;
+            gap: 12px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .suggestion-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .suggestion-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .suggestion-text {
+            flex: 1;
+        }
+
+        .history-item {
+            background: #FAFAF8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .history-date {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .history-params {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .param {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .param-label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+        }
+
+        .param-value {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .rating {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .star {
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: #DDD;
+            transition: color 0.2s;
+        }
+
+        .star.filled {
+            color: #FFD700;
+        }
+
+        .star:hover {
+            color: #FFC700;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #E0D8CC;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-light);
+            transition: all 0.3s;
+            box-shadow: none;
+        }
+
+        .tab:hover {
+            transform: none;
+            color: var(--primary);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .delete-btn {
+            background: var(--error);
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .delete-btn:hover {
+            background: #D32F2F;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>☕ Espresso Grind Optimizer</h1>
+            <p class="subtitle">Optimiere deinen perfekten Espresso durch Messungen und intelligente Vorschläge</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('input')">Neue Messung</button>
+            <button class="tab" onclick="switchTab('history')">Verlauf</button>
+        </div>
+
+        <div id="input-tab" class="tab-content active">
+            <div class="card">
+                <h2>⚙️ Einstellungen</h2>
+                <form id="espresso-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="grind-size">
+                                Mahlgrad (1 = sehr fein, 10 = sehr grob)
+                            </label>
+                            <input type="range" id="grind-size" min="1" max="10" step="0.5" value="5">
+                            <span class="range-value" id="grind-value">5</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="coffee-amount">Kaffeemenge (g)</label>
+                            <input type="number" id="coffee-amount" min="7" max="25" step="0.1" value="18" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="extraction-time">Extraktionszeit (Sekunden)</label>
+                            <input type="number" id="extraction-time" min="1" max="60" step="0.1" value="25" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="output-amount">Ausgabemenge (g / ml)</label>
+                            <input type="number" id="output-amount" min="10" max="100" step="0.1" value="36" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="taste">Geschmack</label>
+                            <select id="taste" required>
+                                <option value="">Bitte wählen</option>
+                                <option value="too-sour">Zu sauer</option>
+                                <option value="sour">Leicht sauer</option>
+                                <option value="balanced">Ausgewogen</option>
+                                <option value="bitter">Leicht bitter</option>
+                                <option value="too-bitter">Zu bitter</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="body">Körper</label>
+                            <select id="body" required>
+                                <option value="">Bitte wählen</option>
+                                <option value="watery">Wässrig</option>
+                                <option value="thin">Dünn</option>
+                                <option value="medium">Medium</option>
+                                <option value="full">Voll</option>
+                                <option value="heavy">Sehr voll</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Gesamtbewertung</label>
+                        <div class="rating" id="rating">
+                            <span class="star" data-value="1">★</span>
+                            <span class="star" data-value="2">★</span>
+                            <span class="star" data-value="3">★</span>
+                            <span class="star" data-value="4">★</span>
+                            <span class="star" data-value="5">★</span>
+                        </div>
+                        <input type="hidden" id="rating-value" value="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Notizen (optional)</label>
+                        <textarea id="notes" rows="3" placeholder="Weitere Beobachtungen..."></textarea>
+                    </div>
+
+                    <button type="submit">Messung speichern & Vorschläge erhalten</button>
+                </form>
+            </div>
+
+            <div id="suggestions-container"></div>
+        </div>
+
+        <div id="history-tab" class="tab-content">
+            <div class="card">
+                <h2>📊 Verlauf</h2>
+                <div id="history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let currentRating = 0;
+        let measurements = JSON.parse(localStorage.getItem('espresso-measurements') || '[]');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initRatingSystem();
+            initGrindSlider();
+            initForm();
+            loadHistory();
+        });
+
+        // Rating System
+        function initRatingSystem() {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach(star => {
+                star.addEventListener('click', () => {
+                    currentRating = parseInt(star.dataset.value);
+                    document.getElementById('rating-value').value = currentRating;
+                    updateStars();
+                });
+            });
+        }
+
+        function updateStars() {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach((star, index) => {
+                if (index < currentRating) {
+                    star.classList.add('filled');
+                } else {
+                    star.classList.remove('filled');
+                }
+            });
+        }
+
+        // Grind Slider
+        function initGrindSlider() {
+            const slider = document.getElementById('grind-size');
+            const valueDisplay = document.getElementById('grind-value');
+
+            slider.addEventListener('input', (e) => {
+                valueDisplay.textContent = e.target.value;
+            });
+        }
+
+        // Form Handling
+        function initForm() {
+            document.getElementById('espresso-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveMeasurement();
+            });
+        }
+
+        function saveMeasurement() {
+            const measurement = {
+                id: Date.now(),
+                timestamp: new Date().toISOString(),
+                grindSize: parseFloat(document.getElementById('grind-size').value),
+                coffeeAmount: parseFloat(document.getElementById('coffee-amount').value),
+                extractionTime: parseFloat(document.getElementById('extraction-time').value),
+                outputAmount: parseFloat(document.getElementById('output-amount').value),
+                taste: document.getElementById('taste').value,
+                body: document.getElementById('body').value,
+                rating: currentRating,
+                notes: document.getElementById('notes').value
+            };
+
+            measurements.unshift(measurement);
+            localStorage.setItem('espresso-measurements', JSON.stringify(measurements));
+
+            // Generate and show suggestions
+            showSuggestions(measurement);
+
+            // Reset form
+            alert('Messung gespeichert!');
+        }
+
+        function showSuggestions(measurement) {
+            const suggestions = generateSuggestions(measurement);
+            const container = document.getElementById('suggestions-container');
+
+            if (suggestions.length === 0) {
+                container.innerHTML = `
+                    <div class="suggestions">
+                        <h3>✅ Perfekt!</h3>
+                        <p>Deine Einstellungen scheinen bereits optimal zu sein. Notiere dir diese Werte!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="suggestions"><h3>💡 Vorschläge zur Optimierung</h3>';
+            suggestions.forEach(suggestion => {
+                html += `
+                    <div class="suggestion-item">
+                        <span class="suggestion-icon">${suggestion.icon}</span>
+                        <div class="suggestion-text">
+                            <strong>${suggestion.title}</strong><br>
+                            ${suggestion.description}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            container.innerHTML = html;
+        }
+
+        function generateSuggestions(m) {
+            const suggestions = [];
+            const ratio = m.outputAmount / m.coffeeAmount;
+
+            // Extraction Time Analysis
+            if (m.extractionTime < 20) {
+                suggestions.push({
+                    icon: '⏱️',
+                    title: 'Zu schnelle Extraktion',
+                    description: `Deine Extraktion ist mit ${m.extractionTime}s zu schnell. Versuche den Mahlgrad feiner zu stellen (aktuell: ${m.grindSize}, empfohlen: ${Math.max(1, m.grindSize - 0.5)}) oder erhöhe die Kaffeemenge.`
+                });
+            } else if (m.extractionTime > 35) {
+                suggestions.push({
+                    icon: '⏱️',
+                    title: 'Zu langsame Extraktion',
+                    description: `Deine Extraktion dauert mit ${m.extractionTime}s zu lange. Stelle den Mahlgrad gröber (aktuell: ${m.grindSize}, empfohlen: ${Math.min(10, m.grindSize + 0.5)}) oder reduziere die Kaffeemenge leicht.`
+                });
+            }
+
+            // Ratio Analysis
+            if (ratio < 1.5) {
+                suggestions.push({
+                    icon: '⚖️',
+                    title: 'Verhältnis zu niedrig',
+                    description: `Dein Verhältnis ist ${ratio.toFixed(2)}:1. Für einen klassischen Espresso sind 1.5:1 bis 2.5:1 ideal. Versuche mehr Wasser durchlaufen zu lassen oder verwende etwas weniger Kaffee.`
+                });
+            } else if (ratio > 2.8) {
+                suggestions.push({
+                    icon: '⚖️',
+                    title: 'Verhältnis zu hoch',
+                    description: `Dein Verhältnis ist ${ratio.toFixed(2)}:1. Das könnte einen verwässerten Espresso ergeben. Stoppe früher oder erhöhe die Kaffeemenge.`
+                });
+            }
+
+            // Taste Analysis
+            if (m.taste === 'too-sour' || m.taste === 'sour') {
+                suggestions.push({
+                    icon: '🍋',
+                    title: 'Zu sauer',
+                    description: 'Säure deutet auf Unterextraktion hin. Versuche: feiner mahlen, Wassertemperatur erhöhen (falls einstellbar), oder mehr Kaffee verwenden.'
+                });
+            } else if (m.taste === 'too-bitter' || m.taste === 'bitter') {
+                suggestions.push({
+                    icon: '🫘',
+                    title: 'Zu bitter',
+                    description: 'Bitterkeit deutet auf Überextraktion hin. Versuche: gröber mahlen, Wassertemperatur senken (falls einstellbar), oder weniger Kaffee verwenden.'
+                });
+            }
+
+            // Body Analysis
+            if (m.body === 'watery' || m.body === 'thin') {
+                suggestions.push({
+                    icon: '💧',
+                    title: 'Zu dünn',
+                    description: 'Der Körper ist zu dünn. Erhöhe die Kaffeemenge, mahle etwas feiner, oder reduziere die Ausgabemenge für mehr Konzentration.'
+                });
+            } else if (m.body === 'heavy') {
+                suggestions.push({
+                    icon: '🎯',
+                    title: 'Sehr schwerer Körper',
+                    description: 'Der Espresso könnte zu konzentriert sein. Versuche etwas mehr Wasser durchlaufen zu lassen oder mahle minimal gröber.'
+                });
+            }
+
+            // Rating-based suggestions
+            if (m.rating > 0 && m.rating < 3) {
+                suggestions.push({
+                    icon: '🔧',
+                    title: 'Grundlegende Anpassung nötig',
+                    description: 'Mit deiner niedrigen Bewertung scheinen mehrere Parameter nicht zu stimmen. Versuche zuerst die Extraktionszeit in den Bereich 25-30s zu bringen, dann feintunen.'
+                });
+            }
+
+            return suggestions;
+        }
+
+        // History Management
+        function loadHistory() {
+            const container = document.getElementById('history-list');
+
+            if (measurements.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>Noch keine Messungen vorhanden.</p>
+                        <p>Starte deine erste Messung im Tab "Neue Messung".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            measurements.forEach(m => {
+                const date = new Date(m.timestamp);
+                const dateStr = date.toLocaleDateString('de-DE', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const ratio = (m.outputAmount / m.coffeeAmount).toFixed(2);
+                const stars = '★'.repeat(m.rating) + '☆'.repeat(5 - m.rating);
+
+                html += `
+                    <div class="history-item">
+                        <div class="history-header">
+                            <span class="history-date">${dateStr}</span>
+                            <button class="delete-btn" onclick="deleteMeasurement(${m.id})">Löschen</button>
+                        </div>
+                        <div class="history-params">
+                            <div class="param">
+                                <span class="param-label">Mahlgrad</span>
+                                <span class="param-value">${m.grindSize}</span>
+                            </div>
+                            <div class="param">
+                                <span class="param-label">Kaffee</span>
+                                <span class="param-value">${m.coffeeAmount}g</span>
+                            </div>
+                            <div class="param">
+                                <span class="param-label">Zeit</span>
+                                <span class="param-value">${m.extractionTime}s</span>
+                            </div>
+                            <div class="param">
+                                <span class="param-label">Ausgabe</span>
+                                <span class="param-value">${m.outputAmount}g</span>
+                            </div>
+                            <div class="param">
+                                <span class="param-label">Verhältnis</span>
+                                <span class="param-value">1:${ratio}</span>
+                            </div>
+                            <div class="param">
+                                <span class="param-label">Bewertung</span>
+                                <span class="param-value">${stars}</span>
+                            </div>
+                        </div>
+                        ${m.notes ? `<p style="margin-top: 10px; font-style: italic; color: var(--text-light);">${m.notes}</p>` : ''}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function deleteMeasurement(id) {
+            if (confirm('Möchtest du diese Messung wirklich löschen?')) {
+                measurements = measurements.filter(m => m.id !== id);
+                localStorage.setItem('espresso-measurements', JSON.stringify(measurements));
+                loadHistory();
+            }
+        }
+
+        // Tab Switching
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+
+            // Reload history if switching to history tab
+            if (tabName === 'history') {
+                loadHistory();
+            }
+        }
+    </script>
+</body>
+</html>
